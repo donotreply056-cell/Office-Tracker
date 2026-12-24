@@ -1,0 +1,39 @@
+# Gradle
+.gradle/
+**/build/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Generated Android artifacts
+*.apk
+*.aab
+*.ap_
+
+# Secrets and private data
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+backend/.dev-certs/
+google-services.json
+*.pem
+*.p12
+*.pfx
+*.der
+
+# OfficeTrack private files
+employee_photos/
+receipt_images/
+database_dumps/
+
+# OS files
+.DS_Store
+Thumbs.db
+
