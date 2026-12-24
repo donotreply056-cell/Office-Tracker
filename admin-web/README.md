@@ -19,9 +19,10 @@ Set `VITE_API_BASE_URL` to the backend `/api/v1` URL. The API must allow the
 portal's exact origin in `CORS_ORIGINS`; do not use a wildcard for an
 authenticated deployment.
 
-The map has no default tile provider. Set `VITE_MAP_TILE_URL` and
-`VITE_MAP_ATTRIBUTION` only to an organization-approved provider. Map tile
-requests disclose the viewer's IP and approximate viewport to that provider.
+The map defaults to the public OpenStreetMap tile endpoint in production Compose
+configuration. Set `VITE_MAP_TILE_URL` and `VITE_MAP_ATTRIBUTION` to another
+organization-approved provider if required. Map tile requests disclose the
+viewer's IP and approximate viewport to that provider.
 
 Admin portal login identifies the client as `Web` and does not call the
 mobile `/devices/register` endpoint or require device approval. The browser
