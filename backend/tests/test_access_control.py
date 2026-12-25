@@ -1,4 +1,4 @@
-from app.models import Role, User
+from app.models import Employee, Role, User
 from app.security import hash_password
 from conftest import TestSession
 
@@ -156,3 +156,57 @@ def test_non_super_admin_cannot_manage_access_roles(client):
     headers = {"Authorization": f"Bearer {hr['access_token']}"}
     response = client.get("/api/v1/admin/access-control/roles", headers=headers)
     assert response.status_code == 403
+
+
+def test_custom_tasks_permissions_work_without_base_role(client):
+    with TestSession.begin() as db:
+        db.add(
+            User(
+                username="task-manager",
+                password_hash=hash_password("task-password"),
+                role=Role.HR_ADMIN,
+            )
+        )
+
+    admin = _login(client, "admin", "admin-password", "admin-browser")
+    admin_headers = {"Authorization": f"Bearer {admin['access_token']}"}
+    access_role = _create_access_role(
+        client,
+        admin_headers,
+        "Task manager",
+        ["tasks.manage"],
+    )
+
+    with TestSession.begin() as db:
+        task_manager = db.query(User).filter_by(username="task-manager").one()
+        task_manager_id = task_manager.id
+
+    assigned = client.put(
+        f"/api/v1/admin/access-control/users/{task_manager_id}/role",
+        headers=admin_headers,
+        json={"access_role_id": access_role["id"]},
+    )
+    assert assigned.status_code == 200
+
+    task_manager_login = _login(
+        client,
+        "task-manager",
+        "task-password",
+        "task-manager-browser",
+    )
+    task_headers = {"Authorization": f"Bearer {task_manager_login['access_token']}"}
+    assert task_manager_login["profile"]["permissions"] == ["tasks.manage", "tasks.read"]
+    assert client.get("/api/v1/admin/tasks", headers=task_headers).status_code == 200
+
+    with TestSession.begin() as db:
+        employee_id = db.query(Employee).filter_by(employee_code="EMP-TEST").one().id
+    created = client.post(
+        "/api/v1/admin/tasks",
+        headers=task_headers,
+        json={
+            "employee_id": str(employee_id),
+            "task_date": "2026-12-25",
+            "title": "Custom role task",
+        },
+    )
+    assert created.status_code == 201

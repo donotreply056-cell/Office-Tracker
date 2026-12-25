@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.audit import record_audit
 from app.db import get_db
-from app.dependencies import get_current_user, require_roles
-from app.models import DayTask, Employee, Role, User
+from app.dependencies import get_current_user, require_permission
+from app.models import DayTask, Employee, User
 
 
 router = APIRouter(tags=["tasks"])
@@ -36,7 +36,7 @@ def _task_response(task: DayTask, employee: Employee | None, db: Session) -> dic
 def list_admin_tasks(
     task_date: date | None = None,
     employee_id: uuid.UUID | None = None,
-    user: User = Depends(require_roles(Role.SUPER_ADMIN, Role.HR_ADMIN, Role.MANAGER)),
+    user: User = Depends(require_permission("tasks.read")),
     db: Session = Depends(get_db),
 ) -> list[dict]:
     del user
@@ -52,7 +52,7 @@ def list_admin_tasks(
 @router.post("/admin/tasks", status_code=status.HTTP_201_CREATED)
 def create_admin_task(
     payload: dict,
-    user: User = Depends(require_roles(Role.SUPER_ADMIN, Role.HR_ADMIN, Role.MANAGER)),
+    user: User = Depends(require_permission("tasks.manage")),
     db: Session = Depends(get_db),
 ) -> dict:
     try:
@@ -92,7 +92,7 @@ def create_admin_task(
 def update_admin_task(
     task_id: uuid.UUID,
     payload: dict,
-    user: User = Depends(require_roles(Role.SUPER_ADMIN, Role.HR_ADMIN, Role.MANAGER)),
+    user: User = Depends(require_permission("tasks.manage")),
     db: Session = Depends(get_db),
 ) -> dict:
     task = db.get(DayTask, task_id)
@@ -125,7 +125,7 @@ def update_admin_task(
 @router.delete("/admin/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_admin_task(
     task_id: uuid.UUID,
-    user: User = Depends(require_roles(Role.SUPER_ADMIN, Role.HR_ADMIN, Role.MANAGER)),
+    user: User = Depends(require_permission("tasks.manage")),
     db: Session = Depends(get_db),
 ) -> None:
     task = db.get(DayTask, task_id)
